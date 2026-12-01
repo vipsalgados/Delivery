@@ -20,9 +20,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cabinet+Grotesk:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=65.0">
-  <link rel="stylesheet" href="pwa.css?v=65.0">
-  <link rel="stylesheet" href="vip-marketing.css?v=65.0">
+  <link rel="stylesheet" href="style.css?v=69.0">
+  <link rel="stylesheet" href="pwa.css?v=69.0">
+  <link rel="stylesheet" href="vip-marketing.css?v=69.0">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
   <!-- Leaflet.js para Radar do Pedido em Tempo Real -->
@@ -124,38 +124,34 @@
   <!-- MODAL DE PERSONALIZAÇÃO DO KIT (DISTRIBUIÇÃO DE SABORES) -->
   <div class="modal-backdrop" id="customizer-backdrop"></div>
   <aside class="customizer-modal" id="customizer-modal">
-    <div class="modal-top">
-      <div>
-        <span class="customizer-pre-title">Montando seu</span>
-        <h2 id="modal-kit-name">Kit de Salgados</h2>
-        <div class="modal-kit-base-price" id="modal-kit-base-price">R$ 0,00</div>
+    <!-- Cabeçalho Compacto Unificado -->
+    <div class="customizer-header-compact">
+      <div class="modal-top">
+        <div class="modal-top-info">
+          <h2 id="modal-kit-name">Kit de Salgados</h2>
+          <div class="modal-kit-base-price" id="modal-kit-base-price">R$ 0,00</div>
+        </div>
+        <button class="btn-close-customizer" id="btn-close-customizer" aria-label="Fechar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
-      <button class="btn-close-customizer" id="btn-close-customizer" aria-label="Fechar">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
+
+      <!-- Barra de Progresso Compacta -->
+      <div class="progress-container" id="progress-container">
+        <div class="progress-info-row">
+          <span class="progress-status-label" id="progress-text">Selecionados: 0 de 0</span>
+          <span class="progress-remaining-badge" id="remaining-text">Restam: 0</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="alert-limit-msg" id="alert-limit-msg" style="display: none;"></div>
+      </div>
     </div>
 
-    <!-- Barra de Progresso e Validação -->
-    <div class="progress-container" id="progress-container">
-      <div class="progress-info-row">
-        <span class="progress-status-label" id="progress-text">Selecionados: 0 de 0</span>
-        <span class="progress-remaining-badge" id="remaining-text">Restam: 0</span>
-      </div>
-      <div class="progress-bar-track">
-        <div class="progress-bar-fill" id="progress-fill" style="width: 0%"></div>
-      </div>
-      <div class="alert-limit-msg" id="alert-limit-msg" style="display: none;"></div>
-    </div>
-
-    <!-- Conteúdo Roolável do Modal -->
-    <div class="modal-scroll-area">
-      <!-- 1. Distribuição de Sabores -->
-      <div class="customizer-step-header">
-        <span class="step-num">Passo 1</span>
-        <h3>Distribua os Sabores do seu Kit</h3>
-      </div>
-
-      <!-- Barra de Busca Rápida e Filtros de Sabores -->
+    <!-- Conteúdo Rolável Amplo para os Sabores -->
+    <div class="modal-scroll-area" id="customizer-scroll-area">
+      <!-- Barra de Busca Rápida e Filtros Compacta -->
       <div class="flavor-search-filter-bar">
         <div class="flavor-search-input-wrapper">
           <i class="fa-solid fa-magnifying-glass search-icon"></i>
@@ -166,7 +162,7 @@
         </div>
         <div class="flavor-filter-tags">
           <button type="button" class="flavor-filter-tag active" data-filter="all" onclick="setFlavorCategoryFilter('all')">Todos</button>
-          <button type="button" class="flavor-filter-tag" data-filter="selected" onclick="setFlavorCategoryFilter('selected')">Selecionados (<span id="count-selected-flavors">0</span>)</button>
+          <button type="button" class="flavor-filter-tag" data-filter="selected" onclick="setFlavorCategoryFilter('selected')">Escolhidos (<span id="count-selected-flavors">0</span>)</button>
           <button type="button" class="flavor-filter-tag" data-filter="tradicionais" onclick="setFlavorCategoryFilter('tradicionais')">Tradicionais</button>
           <button type="button" class="flavor-filter-tag" data-filter="especiais" onclick="setFlavorCategoryFilter('especiais')">Especiais (+)</button>
         </div>
@@ -176,25 +172,11 @@
         <!-- Inserido dinamicamente via JS com dados do catálogo -->
       </div>
 
-      <!-- 2. Sugestão Estratégica de Molhos Especiais (Aumento de Ticket Médio) -->
-      <div class="sauces-upsell-module" id="sauces-upsell-module">
-        <div class="upsell-banner-head">
-          <span class="upsell-pill"><i class="fa-solid fa-sparkles"></i> Sugestão do Chef • Aumente sua experiência</span>
-          <h4>Que tal adicionar molhos especiais ao seu kit?</h4>
-          <p>Mergulhe seus salgadinhos fritos na hora nos melhores molhos e maioneses da casa!</p>
-        </div>
-        <div class="sauces-upsell-grid" id="sauces-suggestion-grid">
-          <!-- Renderizado dinamicamente com botões de adicionar -->
-        </div>
-      </div>
-    </div>
-
-    <!-- Rodapé do Modal com Resumo de Adicionais e Ação -->
-    <div class="modal-bottom">
+      <!-- Multiplicador de Kit (dentro da área rolável para não espremer os sabores) -->
       <div class="customizer-repeat-selector" id="customizer-repeat-selector">
         <div class="repeat-selector-label">
           <i class="fa-solid fa-clone"></i>
-          <span>Repetir esta escolha (Multiplicar Kit):</span>
+          <span>Repetir esta escolha (Qtd. Kits):</span>
         </div>
         <div class="repeat-selector-pills" id="customizer-repeat-pills">
           <button type="button" class="repeat-pill active" data-mult="1" onclick="setCustomizerRepeatMultiplier(1)">1x</button>
@@ -204,14 +186,28 @@
           <button type="button" class="repeat-pill" data-mult="5" onclick="setCustomizerRepeatMultiplier(5)">5x</button>
         </div>
       </div>
-      <div class="customizer-totals">
-        <div class="customizer-extra-row" id="customizer-extra-row" style="display: none;">
-          <span>Adicionais especiais:</span>
-          <span id="customizer-extra-value">+ R$ 0,00</span>
+
+      <!-- Sugestão Estratégica de Molhos Especiais -->
+      <div class="sauces-upsell-module" id="sauces-upsell-module">
+        <div class="upsell-banner-head">
+          <span class="upsell-pill"><i class="fa-solid fa-sparkles"></i> Sugestão do Chef</span>
+          <h4>Adicionar molhos especiais?</h4>
         </div>
+        <div class="sauces-upsell-grid" id="sauces-suggestion-grid">
+          <!-- Renderizado dinamicamente com botões de adicionar -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Rodapé Compacto do Modal -->
+    <div class="modal-bottom">
+      <div class="customizer-totals">
         <div class="customizer-total-row">
-          <span id="customizer-total-label">Total deste Kit:</span>
+          <span id="customizer-total-label">Total:</span>
           <strong id="customizer-total-price">R$ 0,00</strong>
+        </div>
+        <div class="customizer-extra-row" id="customizer-extra-row" style="display: none;">
+          <span id="customizer-extra-value">+ R$ 0,00</span>
         </div>
       </div>
       <button class="btn-confirm-kit disabled" id="btn-confirm-kit" disabled>
@@ -650,13 +646,13 @@
       document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
     }
   </script>
-  <script src="shared-data.js?v=68.0"></script>
-  <script src="vip-delivery-men.js?v=68.0"></script>
-  <script src="vip-motoboy-tracker.js?v=68.0"></script>
-  <script src="vip-customer-tracker.js?v=68.0"></script>
-  <script src="vip-whatsapp.js?v=68.0"></script>
-  <script src="app.js?v=68.0"></script>
-  <script src="vip-marketing.js?v=68.0"></script>
-  <script src="pwa.js?v=68.0"></script>
+  <script src="shared-data.js?v=69.0"></script>
+  <script src="vip-delivery-men.js?v=69.0"></script>
+  <script src="vip-motoboy-tracker.js?v=69.0"></script>
+  <script src="vip-customer-tracker.js?v=69.0"></script>
+  <script src="vip-whatsapp.js?v=69.0"></script>
+  <script src="app.js?v=69.0"></script>
+  <script src="vip-marketing.js?v=69.0"></script>
+  <script src="pwa.js?v=69.0"></script>
 </body>
 </html>

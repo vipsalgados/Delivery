@@ -668,17 +668,22 @@ window.orderCombo = function(comboId) {
     currentSauceSelections = {};
     currentKitRepeatMultiplier = 1;
     syncCustomizerRepeatPillsUI();
+    resetCustomizerFiltersUI();
 
     const regularVal = combo.regularPrice || combo.price;
     const savings = Math.max(0, regularVal - combo.price);
 
-    document.getElementById("modal-kit-name").textContent = `Sabores: ${combo.name}`;
-    document.getElementById("modal-kit-base-price").textContent = `Combo Promocional: ${formatBRL(combo.price)} (Economia de ${formatBRL(savings)} garantida!)`;
+    document.getElementById("modal-kit-name").textContent = combo.name;
+    document.getElementById("modal-kit-base-price").textContent = `Combo: ${formatBRL(combo.price)} • Economia de ${formatBRL(savings)}`;
 
     renderFlavorsList();
     renderSaucesUpsell();
     updateCustomizerProgress();
 
+    const scrollArea = document.getElementById("customizer-scroll-area");
+    if (scrollArea) scrollArea.scrollTop = 0;
+
+    document.body.classList.add("customizer-open");
     document.getElementById("customizer-modal").classList.add("active");
     document.getElementById("customizer-backdrop").classList.add("active");
   } else {
@@ -899,17 +904,7 @@ window.setFlavorCategoryFilter = function(filter) {
   renderFlavorsList();
 };
 
-window.openKitCustomizer = function(kitId) {
-  const kit = getKitsCatalog().find(k => k.id === kitId);
-  if (!kit) return;
-
-  activeCustomizingKit = kit;
-  currentFlavorSelections = {};
-  currentSauceSelections = {};
-  currentKitRepeatMultiplier = 1;
-  syncCustomizerRepeatPillsUI();
-
-  // Reseta busca e filtros do modal
+function resetCustomizerFiltersUI() {
   flavorSearchTerm = "";
   flavorCategoryFilter = "all";
   const searchInput = document.getElementById("flavor-search-input");
@@ -920,20 +915,37 @@ window.openKitCustomizer = function(kitId) {
     if (tag.getAttribute("data-filter") === "all") tag.classList.add("active");
     else tag.classList.remove("active");
   });
+}
+
+window.openKitCustomizer = function(kitId) {
+  const kit = getKitsCatalog().find(k => k.id === kitId);
+  if (!kit) return;
+
+  activeCustomizingKit = kit;
+  currentFlavorSelections = {};
+  currentSauceSelections = {};
+  currentKitRepeatMultiplier = 1;
+  syncCustomizerRepeatPillsUI();
+  resetCustomizerFiltersUI();
 
   const stepVal = kit.passo_quantidade || 10;
   document.getElementById("modal-kit-name").textContent = kit.name;
-  document.getElementById("modal-kit-base-price").textContent = `Valor base: ${formatBRL(kit.price)} • Escolha de ${stepVal} em ${stepVal} un`;
+  document.getElementById("modal-kit-base-price").textContent = `Base: ${formatBRL(kit.price)} • de ${stepVal} em ${stepVal} un`;
 
   renderFlavorsList();
   renderSaucesUpsell();
   updateCustomizerProgress();
 
+  const scrollArea = document.getElementById("customizer-scroll-area");
+  if (scrollArea) scrollArea.scrollTop = 0;
+
+  document.body.classList.add("customizer-open");
   document.getElementById("customizer-modal").classList.add("active");
   document.getElementById("customizer-backdrop").classList.add("active");
 };
 
 function closeKitCustomizer() {
+  document.body.classList.remove("customizer-open");
   document.getElementById("customizer-modal").classList.remove("active");
   document.getElementById("customizer-backdrop").classList.remove("active");
   activeCustomizingKit = null;
@@ -1008,13 +1020,13 @@ function renderFlavorsList() {
     if (flavor.adicional_por_10 && flavor.adicional_por_10 > 0) {
       if (step === 5) {
         const adic5 = flavor.adicional_por_10 / 2;
-        badgesHtml += `<span class="badge-extra-cost">+ ${formatBRL(adic5)} a cada 5 un (+ ${formatBRL(flavor.adicional_por_10)} a cada 10)</span>`;
+        badgesHtml += `<span class="badge-extra-cost">+ ${formatBRL(adic5)} / 5un</span>`;
       } else {
-        badgesHtml += `<span class="badge-extra-cost">+ ${formatBRL(flavor.adicional_por_10)} a cada 10 un</span>`;
+        badgesHtml += `<span class="badge-extra-cost">+ ${formatBRL(flavor.adicional_por_10)} / 10un</span>`;
       }
     }
     if (flavor.limite_quantidade) {
-      badgesHtml += `<span class="badge-limit">Máx: ${flavor.limite_quantidade} un por kit</span>`;
+      badgesHtml += `<span class="badge-limit">Máx: ${flavor.limite_quantidade} un</span>`;
     }
 
     const flavorImg = flavor.image || (window.DEFAULT_IMAGE_PLACEHOLDERS && window.DEFAULT_IMAGE_PLACEHOLDERS.flavor) || "";
@@ -1025,10 +1037,10 @@ function renderFlavorsList() {
       </div>
       <div class="flavor-info">
         <div class="flavor-name">${flavor.name}</div>
-        <div class="flavor-badges-row">${badgesHtml}</div>
+        ${badgesHtml ? `<div class="flavor-badges-row">${badgesHtml}</div>` : ""}
       </div>
       <div class="stepper-control">
-        <button class="btn-step" onclick="changeFlavorQty('${flavor.id}', -${step})" title="Diminuir ${step}">-${step}</button>
+        <button class="btn-step" id="btn-minus-${flavor.id}" onclick="changeFlavorQty('${flavor.id}', -${step})" title="Diminuir ${step}" ${currentQty <= 0 ? "disabled" : ""}>-${step}</button>
         <span class="step-value" id="qty-val-${flavor.id}">${currentQty}</span>
         <button class="btn-step" id="btn-plus-${flavor.id}" onclick="changeFlavorQty('${flavor.id}', ${step})" title="Adicionar ${step}">+${step}</button>
       </div>
@@ -1154,6 +1166,9 @@ window.changeFlavorQty = function(flavorId, delta) {
   const qtyEl = document.getElementById(`qty-val-${flavorId}`);
   if (qtyEl) qtyEl.textContent = updatedQty;
 
+  const minusBtn = document.getElementById(`btn-minus-${flavorId}`);
+  if (minusBtn) minusBtn.disabled = updatedQty <= 0;
+
   const cardEl = document.getElementById(`flavor-card-${flavorId}`);
   if (cardEl) {
     if (updatedQty > 0) cardEl.classList.add("has-items");
@@ -1240,7 +1255,7 @@ function updateCustomizerProgress() {
   const btnConfirm = document.getElementById("btn-confirm-kit");
   const btnConfirmText = document.getElementById("btn-confirm-text");
 
-  progressText.textContent = `Selecionados: ${totalChosen} de ${targetQty}`;
+  progressText.textContent = `${totalChosen} de ${targetQty} salgados`;
 
   const countBadge = document.getElementById("count-selected-flavors");
   if (countBadge) {
@@ -1258,16 +1273,16 @@ function updateCustomizerProgress() {
   const totalLabelEl = document.getElementById("customizer-total-label");
   if (totalLabelEl) {
     if (mult > 1) {
-      totalLabelEl.textContent = `Total (${mult}x = ${targetQty * mult} salgadinhos):`;
+      totalLabelEl.textContent = `Total (${mult}x • ${targetQty * mult} un):`;
     } else {
-      totalLabelEl.textContent = "Total deste Kit:";
+      totalLabelEl.textContent = "Total:";
     }
   }
 
   if (remaining === 0) {
     remainingBadge.textContent = mult > 1
-      ? `Kit Completo (${mult}x de ${targetQty} = ${targetQty * mult} un)`
-      : `Kit Completo (${targetQty} de ${targetQty})`;
+      ? `Completo (${mult}x = ${targetQty * mult} un)`
+      : `Kit Completo!`;
     remainingBadge.className = "progress-remaining-badge completed";
     progressFill.classList.add("full");
 
@@ -1277,19 +1292,19 @@ function updateCustomizerProgress() {
 
     const multPrefix = mult > 1 ? `${mult}x ` : "";
     if (selectedSaucesList.length > 0) {
-      btnConfirmText.textContent = `Confirmar ${multPrefix}Kit com Molhos (${formatBRL(kitTotal)})`;
+      btnConfirmText.textContent = `Confirmar ${multPrefix}Kit + Molhos`;
     } else {
-      btnConfirmText.textContent = `Adicionar ${multPrefix}Kit ao Pedido (${formatBRL(kitTotal)})`;
+      btnConfirmText.textContent = `Adicionar ${multPrefix}Kit ao Pedido`;
     }
   } else {
-    remainingBadge.textContent = `Restam: ${remaining}`;
+    remainingBadge.textContent = `Restam ${remaining}`;
     remainingBadge.className = "progress-remaining-badge";
     progressFill.classList.remove("full");
 
     // Bloqueia botão enquanto != quantidade do kit
     btnConfirm.disabled = true;
     btnConfirm.classList.add("disabled");
-    btnConfirmText.textContent = `Faltam ${remaining} salgadinhos para concluir o kit`;
+    btnConfirmText.textContent = `Faltam ${remaining} salgados para continuar`;
   }
 
   // Atualizar resumo de extras no rodapé do modal

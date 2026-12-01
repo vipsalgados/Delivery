@@ -5,7 +5,7 @@
  * ==============================================================================
  */
 
-window.VIP_APP_VERSION = "v68.0 (Bkp 68)";
+window.VIP_APP_VERSION = "v69.0 (Bkp 69)";
 
 // Helper universal de sanitização HTML contra XSS
 function escapeHtml(str) {
