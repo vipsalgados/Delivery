@@ -5,7 +5,7 @@
  * ==============================================================================
  */
 
-window.VIP_APP_VERSION = "v69.0 (Bkp 69)";
+window.VIP_APP_VERSION = "v70.0 (Bkp 70)";
 
 // Helper universal de sanitização HTML contra XSS
 function escapeHtml(str) {
@@ -136,6 +136,7 @@ const DEFAULT_CONFIG = {
   closingHour: 22,
   closingMinute: 30,
   logoUrl: "", // URL ou Base64 da logo da loja
+  customerMapEnabled: false, // Mapa de acompanhamento no módulo do cliente (desativado por padrão)
   weeklySchedule: DEFAULT_WEEKLY_SCHEDULE
 };
 
@@ -1218,6 +1219,9 @@ const VIPDatabase = {
     if (!cfg.whatsappNumber) {
       cfg.whatsappNumber = DEFAULT_CONFIG.whatsappNumber;
     }
+    if (typeof cfg.customerMapEnabled !== "boolean") {
+      cfg.customerMapEnabled = false;
+    }
     return cfg;
   },
   loadConfig() {
@@ -1229,6 +1233,13 @@ const VIPDatabase = {
     } catch (e) {
       console.warn("[VIPDatabase] Erro ao salvar config no localStorage:", e);
     }
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        const bc = new BroadcastChannel("salgados_vip_bus");
+        bc.postMessage({ type: "CONFIG_UPDATED", payload: cfg });
+        bc.close();
+      }
+    } catch (e) {}
     return this.pushSettingToSupabase("config", cfg);
   },
 

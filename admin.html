@@ -1447,6 +1447,28 @@
             <div id="admin-test-route-result" style="margin-top: 10px; display: none; padding: 10px 14px; border-radius: 8px; font-size: 0.85rem;"></div>
           </div>
         </div>
+
+        <!-- Card de Controle: Mapa de Acompanhamento no Módulo do Cliente -->
+        <div class="admin-card-table" style="padding: 1.25rem; margin-top: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 0.5rem;">
+            <h3 style="font-size: 1.05rem; margin: 0; display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-map-location-dot" style="color: #d97706;"></i> Mapa de Acompanhamento no App do Cliente
+            </h3>
+            <span id="customer-map-status-badge" class="badge-status" style="background: #f1f5f9; color: #475569; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem;">
+              <i class="fa-solid fa-eye-slash"></i> Desativado (Apenas informações)
+            </span>
+          </div>
+          <p style="font-size: 0.84rem; color: #64748b; margin-bottom: 1rem;">
+            Controle se o cliente visualiza o mapa de acompanhamento na tela do pedido. Quando <strong>desativado</strong>, o cliente acompanha normalmente todas as etapas do pedido, dados do motoboy, previsão de chegada, resumo dos itens e botão de WhatsApp — sem carregar nenhum mapa.
+          </p>
+          <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem; font-weight: 700; color: #0f172a; margin: 0;">
+              <input type="checkbox" id="cfg-customer-map-enabled" style="width: 20px; height: 20px; accent-color: #d97706; cursor: pointer;" onchange="toggleCustomerTrackingMap(this.checked)">
+              <span>Exibir mapa de acompanhamento ao vivo para o cliente</span>
+            </label>
+            <small id="customer-map-save-feedback" style="font-size: 0.78rem; color: #64748b; font-weight: 600;">Sincronização em tempo real</small>
+          </div>
+        </div>
       </section>
 
       <!-- ================= ABA 4: CONFIGURAÇÕES & AÇÕES ================= -->
@@ -3533,14 +3555,14 @@
       document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><\/script>');
     }
   </script>
-  <script src="shared-data.js?v=68.0"></script>
-  <script src="vip-delivery-men.js?v=68.0"></script>
-  <script src="vip-motoboy-tracker.js?v=68.0"></script>
-  <script src="vip-whatsapp.js?v=68.0"></script>
-  <script src="vip-live-orders.js?v=68.0"></script>
-  <script src="vip-web-printer.js?v=68.0"></script>
-  <script src="admin.js?v=68.0"></script>
-  <script src="vip-marketing.js?v=68.0"></script>
-  <script src="pwa.js?v=68.0"></script>
+  <script src="shared-data.js?v=70.0"></script>
+  <script src="vip-delivery-men.js?v=70.0"></script>
+  <script src="vip-motoboy-tracker.js?v=70.0"></script>
+  <script src="vip-whatsapp.js?v=70.0"></script>
+  <script src="vip-live-orders.js?v=70.0"></script>
+  <script src="vip-web-printer.js?v=70.0"></script>
+  <script src="admin.js?v=70.0"></script>
+  <script src="vip-marketing.js?v=70.0"></script>
+  <script src="pwa.js?v=70.0"></script>
 </body>
 </html>

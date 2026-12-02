@@ -52,6 +52,57 @@
 
   const VIPCustomerTracker = {
     /**
+     * Verifica se o mapa de acompanhamento ao vivo está habilitado no painel Admin
+     */
+    isCustomerMapEnabled() {
+      try {
+        if (typeof window !== "undefined" && window.VIPDatabase && typeof window.VIPDatabase.getConfig === "function") {
+          return window.VIPDatabase.getConfig().customerMapEnabled === true;
+        }
+      } catch (e) {}
+      return false;
+    },
+
+    /**
+     * Remove o mapa do cliente da tela caso tenha sido desativado
+     */
+    teardownRadarMap() {
+      const radarSection = document.getElementById("track-radar-section");
+      if (radarSection) radarSection.style.display = "none";
+
+      if (_customerMap) {
+        try { _customerMap.remove(); } catch (e) {}
+        _customerMap = null;
+      }
+      _customerMotoboyMarker = null;
+      _customerStoreMarker = null;
+      _customerDestMarker = null;
+      _customerRoutePolyline = null;
+      _hasFitRouteBounds = false;
+    },
+
+    /**
+     * Atualiza visibilidade do mapa imediatamente quando a configuração da loja muda
+     */
+    syncCustomerMapVisibility() {
+      if (!_activeOrder) return;
+      this.renderTrackingModalContent();
+      const modal = document.getElementById("customer-track-modal");
+      const isModalOpen = modal && modal.classList.contains("active");
+
+      if (isModalOpen && _activeOrder.status === "pronto" && _activeOrder.fulfillment === "Entrega") {
+        if (this.isCustomerMapEnabled()) {
+          this.initOrUpdateRadarMap();
+        } else {
+          this.teardownRadarMap();
+          this.ensureEtaWithoutMap();
+        }
+      } else if (!this.isCustomerMapEnabled()) {
+        this.teardownRadarMap();
+      }
+    },
+
+    /**
      * Normaliza os diferentes identificadores de status para as etapas visuais
      */
     normalizeStatus(st) {
@@ -134,9 +185,18 @@
         }
       });
 
-      window.addEventListener("vip_supabase_synced", () => {
+      window.addEventListener("vip_supabase_synced", (evt) => {
+        if (evt?.detail?.table === "config") {
+          this.syncCustomerMapVisibility();
+        }
         if (_activeOrderId) {
           this.refreshActiveOrder(false);
+        }
+      });
+
+      window.addEventListener("storage", (evt) => {
+        if (evt.key === "salgados_vip_config") {
+          this.syncCustomerMapVisibility();
         }
       });
 
@@ -150,6 +210,8 @@
               if (payload && (String(payload.id) === String(_activeOrderId) || String(payload.orderId) === String(_activeOrderId))) {
                 this.handleDirectOrderUpdate(payload);
               }
+            } else if (evt.data && evt.data.type === "CONFIG_UPDATED") {
+              this.syncCustomerMapVisibility();
             }
           });
         }
@@ -214,11 +276,16 @@
       this.renderFloatingButton();
       this.renderTrackingModalContent();
 
-      // Se mudou para 'pronto' e é entrega, inicializa o mapa do radar imediatamente
+      // Se mudou para 'pronto' e é entrega, inicializa o mapa (se ativo) ou apenas previsão de chegada
       if (norm.status === "pronto" && norm.fulfillment === "Entrega") {
         const modal = document.getElementById("customer-track-modal");
         if (modal && modal.classList.contains("active")) {
-          this.initOrUpdateRadarMap();
+          if (this.isCustomerMapEnabled()) {
+            this.initOrUpdateRadarMap();
+          } else {
+            this.teardownRadarMap();
+            this.ensureEtaWithoutMap();
+          }
         }
       }
     },
@@ -394,7 +461,12 @@
       setTimeout(() => {
         modal.classList.add("active");
         if (_activeOrder && _activeOrder.status === "pronto" && _activeOrder.fulfillment === "Entrega") {
-          this.initOrUpdateRadarMap();
+          if (this.isCustomerMapEnabled()) {
+            this.initOrUpdateRadarMap();
+          } else {
+            this.teardownRadarMap();
+            this.ensureEtaWithoutMap();
+          }
         }
       }, 20);
     },
@@ -487,6 +559,7 @@
           }
 
           if (motoboyInfoCard) {
+            const mapOn = this.isCustomerMapEnabled();
             motoboyInfoCard.innerHTML = `
               <div class="track-mb-badge">
                 <div class="mb-avatar-box"><i class="fa-solid fa-motorcycle"></i></div>
@@ -496,13 +569,15 @@
                 </div>
               </div>
               <div class="mb-eta-pill" id="customer-eta-pill">
-                <i class="fa-solid fa-clock"></i> <span id="customer-eta-text">Calculando trajeto...</span>
+                <i class="fa-solid fa-clock"></i> <span id="customer-eta-text">${mapOn ? "Calculando trajeto..." : "Em rota de entrega"}</span>
               </div>
             `;
             motoboyInfoCard.style.display = "flex";
           }
 
-          if (radarSection) radarSection.style.display = "block";
+          if (radarSection) {
+            radarSection.style.display = this.isCustomerMapEnabled() ? "block" : "none";
+          }
         } else {
           // Retirada no balcão
           if (descBox) {
@@ -564,9 +639,51 @@
     },
 
     /**
+     * Atualiza apenas o ETA/distância em texto quando o mapa está desativado
+     */
+    async ensureEtaWithoutMap() {
+      if (!_activeOrder || !window.VIPMotoboyTracker) return;
+
+      const storeCoords = window.VIPMotoboyTracker.STORE_COORDS || { lat: -22.75735, lng: -43.47254 };
+      let destLat = _activeOrder.deliveryCoords?.lat;
+      let destLng = _activeOrder.deliveryCoords?.lng;
+
+      if ((!destLat || !destLng) && _activeOrder.customer?.address) {
+        try {
+          const geo = await window.VIPMotoboyTracker.geocodeAddress(_activeOrder.customer.address);
+          if (geo) {
+            destLat = geo.lat;
+            destLng = geo.lng;
+          }
+        } catch (e) {}
+      }
+
+      const motoboyId = _activeOrder.deliveryMan?.id || _activeOrder.delivery_man?.id;
+      if (_motoboySubscription) {
+        try { _motoboySubscription.unsubscribe(); } catch (e) {}
+      }
+
+      _motoboySubscription = window.VIPMotoboyTracker.subscribeOrderDeliveryLocation(_activeOrderId, motoboyId, (locData) => {
+        if (!locData || !locData.latitude || !destLat || !destLng) return;
+        const remainingM = haversineMeters(locData.latitude, locData.longitude, destLat, destLng) * 1.25;
+        const remainingKm = Math.round((remainingM / 1000) * 10) / 10;
+        const estMin = Math.max(1, Math.round(remainingKm * 2.5));
+        const etaText = document.getElementById("customer-eta-text");
+        if (etaText) {
+          etaText.textContent = `Chegando em ~${estMin} min (${remainingKm} km)`;
+        }
+      });
+    },
+
+    /**
      * Inicializa ou atualiza o mini-mapa Leaflet com a moto em movimento
      */
     async initOrUpdateRadarMap() {
+      if (!this.isCustomerMapEnabled()) {
+        this.teardownRadarMap();
+        this.ensureEtaWithoutMap();
+        return;
+      }
       const mapEl = document.getElementById("customer-mini-radar-map");
       if (!mapEl || !_activeOrder) return;
 

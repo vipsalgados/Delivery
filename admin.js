@@ -5549,6 +5549,9 @@ async function populateSettingsForm(force = false) {
   }
 
   renderWeeklyScheduleTable(cfg);
+  if (typeof updateCustomerMapToggleUI === "function") {
+    updateCustomerMapToggleUI();
+  }
 
   try {
     const authRec = await VIPAuth.getCloudAuthRecord();
@@ -5731,6 +5734,7 @@ document.getElementById("btn-save-settings").addEventListener("click", async () 
       return;
     }
 
+    const prevCfg = VIPDatabase.getConfig();
     const cfg = {
       name: typedName,
       location: "Nova Iguaçu - Rio de Janeiro",
@@ -5745,6 +5749,7 @@ document.getElementById("btn-save-settings").addEventListener("click", async () 
       closingHour: fCloseH || 22,
       closingMinute: fCloseM || 30,
       logoUrl: logoUrlVal,
+      customerMapEnabled: prevCfg.customerMapEnabled === true,
       weeklySchedule: schedule
     };
 
@@ -7320,8 +7325,9 @@ function renderDeliveryModule() {
   if (radiusInput) radiusInput.value = deliveryCfg.maxRadiusKm || 15.0;
   if (googleKeyInput) googleKeyInput.value = deliveryCfg.googleMapsApiKey || "";
 
-  // 2. Atualizar status visual do Google Maps
+  // 2. Atualizar status visual do Google Maps e visibilidade do mapa do cliente
   updateGoogleMapsStatusUI();
+  updateCustomerMapToggleUI();
 
   // 3. Renderizar Tabela de Faixas de Distância
   renderDeliveryTiersTable();
@@ -7989,6 +7995,62 @@ window.saveDeliveryOriginSettings = function() {
   VIPDatabase.saveDeliveryConfig(deliveryCfg);
   alert("Configurações de origem e raio máximo salvas com sucesso!");
   refreshMapLayers();
+};
+
+// ==============================================================================
+// CONTROLE DO MAPA DE ACOMPANHAMENTO NO MÓDULO DO CLIENTE
+// ==============================================================================
+function updateCustomerMapToggleUI() {
+  const cfg = VIPDatabase.getConfig();
+  const isEnabled = cfg.customerMapEnabled === true;
+
+  const chk = document.getElementById("cfg-customer-map-enabled");
+  if (chk) chk.checked = isEnabled;
+
+  const badge = document.getElementById("customer-map-status-badge");
+  if (badge) {
+    if (isEnabled) {
+      badge.style.background = "#dcfce7";
+      badge.style.color = "#166534";
+      badge.innerHTML = `<i class="fa-solid fa-map"></i> Ativado (Visível ao cliente)`;
+    } else {
+      badge.style.background = "#f1f5f9";
+      badge.style.color = "#475569";
+      badge.innerHTML = `<i class="fa-solid fa-eye-slash"></i> Desativado (Apenas informações)`;
+    }
+  }
+}
+
+window.toggleCustomerTrackingMap = async function(isEnabled) {
+  const fb = document.getElementById("customer-map-save-feedback");
+  if (fb) {
+    fb.textContent = "Salvando na nuvem...";
+    fb.style.color = "#d97706";
+  }
+
+  try {
+    const cfg = VIPDatabase.getConfig();
+    cfg.customerMapEnabled = Boolean(isEnabled);
+    await VIPDatabase.saveConfig(cfg);
+    updateCustomerMapToggleUI();
+
+    if (fb) {
+      fb.textContent = isEnabled
+        ? "✓ Mapa ativado para o cliente!"
+        : "✓ Mapa desativado (apenas informações)!";
+      fb.style.color = "#059669";
+      setTimeout(() => {
+        fb.textContent = "Sincronização em tempo real";
+        fb.style.color = "#64748b";
+      }, 3000);
+    }
+  } catch (err) {
+    console.warn("Erro ao salvar visibilidade do mapa do cliente:", err);
+    if (fb) {
+      fb.textContent = "Erro ao salvar na nuvem.";
+      fb.style.color = "#dc2626";
+    }
+  }
 };
 
 // ==============================================================================
